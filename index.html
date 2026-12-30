@@ -1,0 +1,1961 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Northstar — Life Hub</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #070a0e;
+  --glass-bg: rgba(16, 22, 31, 0.58);
+  --glass-bg-elev: rgba(22, 30, 42, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-border-hi: rgba(255, 255, 255, 0.22);
+  --glass-sheen: rgba(255, 255, 255, 0.14);
+  --text: #f4f7f6;
+  --muted: #92a09b;
+  --accent: #a3e635;
+  --accent-soft: rgba(163, 230, 53, 0.15);
+  --accent-ink: #091103;
+
+  --tag-tired: #94a3b8;
+  --tag-tired-bg: rgba(148, 163, 184, 0.22);
+  --tag-energy: #2dd4bf;
+  --tag-energy-bg: rgba(20, 184, 166, 0.24);
+
+  --cat-study: #38bdf8;
+  --cat-training: #f59e0b;
+  --cat-life: #34d399;
+
+  --r: 22px;
+  --r-sm: 13px;
+  --blur: 24px;
+  --dim: 0.68;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; min-height: 100%;
+  background: var(--bg); color: var(--text);
+  font: 14.5px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+button:active { transform: scale(0.975); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Animated Wallpaper & Ambient Glow */
+.wallpaper { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #05080b; pointer-events: none; }
+.wallpaper-img {
+  position: absolute; inset: -5%;
+  background-image: url('rain-forest.webp');
+  background-size: cover; background-position: center;
+  transform: scale(1.05);
+  animation: wallDrift 44s ease-in-out infinite alternate;
+}
+body[data-wall="city"] .wallpaper-img { background-image: url('rain-window.webp'); }
+.wallpaper-glow {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(163, 230, 53, 0.08), transparent 38%),
+    radial-gradient(circle at 85% 18%, rgba(45, 212, 191, 0.09), transparent 42%),
+    linear-gradient(180deg, rgba(7, 10, 14, var(--dim)), rgba(7, 10, 14, 0.90));
+}
+.wallpaper-rain {
+  position: absolute; inset: -100% -20%; opacity: 0.15;
+  background-image: repeating-linear-gradient(104deg, transparent 0 22px, rgba(215, 245, 236, 0.28) 23px, transparent 24px 54px);
+  background-size: 200px 260px;
+  animation: rainFall 0.9s linear infinite;
+}
+body.no-motion .wallpaper-img, body.no-motion .wallpaper-rain { animation: none !important; }
+@keyframes wallDrift { from { transform: scale(1.05) translate3d(-0.6%, 0, 0); } to { transform: scale(1.11) translate3d(0.6%, -0.6%, 0); } }
+@keyframes rainFall { from { transform: translateY(-90px); } to { transform: translateY(170px); } }
+
+/* Liquid Glass Surface */
+.glass {
+  position: relative;
+  background: linear-gradient(155deg, var(--glass-bg-elev), var(--glass-bg));
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-sheen),
+    0 18px 44px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(var(--blur)) saturate(155%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(155%);
+}
+.glass::before {
+  content: "";
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), transparent 38%);
+}
+
+/* Layout Shell */
+.shell { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 18px 16px 112px; }
+
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.brand-row { display: flex; align-items: center; gap: 10px; }
+.brand-dot { width: 10px; height: 10px; border-radius: 99px; background: var(--accent); box-shadow: 0 0 16px var(--accent); }
+.brand-title { font-size: 18px; font-weight: 750; letter-spacing: -0.03em; }
+.brand-sub { font-size: 12px; color: var(--muted); }
+
+.countdown-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+.cd-pill { display: flex; align-items: center; gap: 10px; padding: 8px 15px; border-radius: 99px; }
+.cd-pill .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 650; }
+.cd-pill .val { font-size: 14px; font-weight: 750; color: var(--accent); }
+
+/* Floating Navigation Dock */
+.nav-dock {
+  position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: 4px; padding: 6px;
+  border-radius: 99px;
+  background: rgba(11, 15, 22, 0.84);
+  border: 1px solid var(--glass-border-hi);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 18px 46px rgba(0,0,0,0.62);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none;
+}
+.nav-dock::-webkit-scrollbar { display: none; }
+.nav-btn {
+  display: flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 99px;
+  color: var(--muted); font-size: 12.5px; font-weight: 650; white-space: nowrap;
+  transition: background .18s, color .18s, box-shadow .18s;
+}
+.nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.07); }
+.nav-btn.active { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 18px rgba(163, 230, 53, 0.35); }
+.nav-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+/* Pages & Grid */
+.page { display: none; animation: pageIn .22s ease; }
+.page.active { display: block; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
+.page-head h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); letter-spacing: -0.03em; }
+.page-head p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+.c12 { grid-column: span 12; }
+.c8 { grid-column: span 8; }
+.c7 { grid-column: span 7; }
+.c6 { grid-column: span 6; }
+.c5 { grid-column: span 5; }
+.c4 { grid-column: span 4; }
+
+.card { border-radius: var(--r); padding: 18px; min-width: 0; transition: border-color .2s ease; }
+.card:hover { border-color: var(--glass-border-hi); }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.card-head h2 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -0.015em; }
+.eyebrow { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); font-weight: 750; }
+
+/* Buttons & Inputs */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 14px; border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+  font-size: 13px; font-weight: 650; color: var(--text);
+  transition: background .15s, border-color .15s;
+}
+.btn:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--glass-border-hi); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 750; box-shadow: 0 6px 20px rgba(163, 230, 53, 0.25); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--muted); }
+.btn.ghost:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.btn.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.1); }
+.btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+
+.input, .textarea {
+  width: 100%;
+  background: rgba(6, 9, 13, 0.65);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-sm);
+  padding: 10px 12px; font-size: 13.5px; outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.input:focus, .textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.textarea { resize: vertical; min-height: 70px; }
+
+/* Segmented Controls & Chips */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 99px; background: rgba(6, 9, 13, 0.62); border: 1px solid var(--glass-border); }
+.seg button { padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 650; color: var(--muted); transition: all .15s; }
+.seg button:hover { color: var(--text); }
+.seg button.active { background: var(--accent); color: var(--accent-ink); }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 11px; border-radius: 99px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 11.5px; font-weight: 650; color: var(--muted);
+  transition: all .15s;
+}
+.chip:hover { color: var(--text); border-color: var(--glass-border-hi); }
+.chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chip.tired.active { background: var(--tag-tired-bg); border-color: var(--tag-tired); color: #e2e8f0; }
+.chip.energised.active { background: var(--tag-energy-bg); border-color: var(--tag-energy); color: #5eead4; }
+.chip.warn.active { background: rgba(249, 115, 22, 0.18); border-color: #fb923c; color: #fdba74; }
+
+.badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 650; background: rgba(255,255,255,0.08); color: var(--muted); }
+.progress { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.progress > i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .3s ease; }
+
+.row { display: flex; align-items: center; gap: 10px; }
+.between { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+.stack { display: grid; gap: 10px; }
+.divider { height: 1px; background: var(--glass-border); margin: 14px 0; }
+.muted { color: var(--muted); font-size: 12.5px; }
+.metric { font-size: 26px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.1; }
+
+.check-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--glass-border); }
+.check-row:last-child { border-bottom: 0; }
+.check-box {
+  width: 22px; height: 22px; border-radius: 7px;
+  border: 1.5px solid var(--glass-border-hi);
+  display: grid; place-items: center; flex-shrink: 0;
+  background: rgba(0,0,0,0.28); transition: all .15s;
+}
+.check-box.checked { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; }
+.check-row .grow { flex: 1; min-width: 0; }
+.check-row.done .title { text-decoration: line-through; color: var(--muted); }
+
+/* 5-State Mood Picker + Energy Corner Indicators on Each Mood */
+.mood-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
+.mood-btn {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  padding: 13px 4px; border-radius: 15px;
+  border: 1.5px solid rgba(255,255,255,0.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+  font-size: 11.5px; font-weight: 750; color: #fff; opacity: 0.74;
+  transition: transform .15s, opacity .15s, box-shadow .15s, border-color .15s;
+}
+.mood-btn:hover { opacity: 0.96; transform: translateY(-2px); }
+.mood-btn.active { opacity: 1; border-color: #ffffff; transform: translateY(-2px); }
+.mood-btn[data-m="5"] { background: linear-gradient(155deg, #10b981, #047857); }
+.mood-btn[data-m="5"].active { box-shadow: 0 0 24px rgba(16, 185, 129, 0.55); }
+.mood-btn[data-m="4"] { background: linear-gradient(155deg, #4ade80, #15803d); color: #052e16; }
+.mood-btn[data-m="4"].active { box-shadow: 0 0 24px rgba(74, 222, 128, 0.5); }
+.mood-btn[data-m="3"] { background: linear-gradient(155deg, #facc15, #a16207); color: #1a1300; }
+.mood-btn[data-m="3"].active { box-shadow: 0 0 24px rgba(250, 204, 21, 0.5); }
+.mood-btn[data-m="2"] { background: linear-gradient(155deg, #fb923c, #c2410c); }
+.mood-btn[data-m="2"].active { box-shadow: 0 0 24px rgba(251, 146, 60, 0.5); }
+.mood-btn[data-m="1"] { background: linear-gradient(155deg, #f87171, #b91c1c); }
+.mood-btn[data-m="1"].active { box-shadow: 0 0 24px rgba(248, 113, 113, 0.55); }
+.mood-dot { width: 9px; height: 9px; border-radius: 99px; background: currentColor; }
+
+/* Energy corner dots on active mood button & daily tiles */
+.energy-corners { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+.e-dot { width: 8px; height: 8px; border-radius: 99px; box-shadow: 0 0 0 1.5px rgba(8, 11, 15, 0.75); }
+.e-dot.tired { background: #cbd5e1; }
+.e-dot.energised { background: #2dd4bf; }
+
+/* 7-Day Mood Strip */
+.mood-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; }
+.mood-day { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mood-tile {
+  position: relative;
+  width: 100%; aspect-ratio: 1; border-radius: 11px;
+  background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);
+  display: grid; place-items: center; font-size: 11.5px; font-weight: 750;
+}
+.mood-tile .energy-corners { top: 4px; right: 4px; gap: 2px; }
+.mood-tile .e-dot { width: 6px; height: 6px; }
+.mood-day span { font-size: 10px; color: var(--muted); }
+
+/* 30-Day Mood & Energy Heatmap */
+.heatmap-30 {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.hm-cell {
+  position: relative;
+  aspect-ratio: 1.15;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 700;
+  transition: transform .12s ease, border-color .12s ease;
+}
+.hm-cell:hover { transform: scale(1.06); border-color: var(--glass-border-hi); z-index: 2; }
+.hm-cell small { font-size: 8.5px; opacity: 0.78; font-weight: 600; }
+.hm-cell .energy-corners { top: 3px; right: 3px; gap: 2px; }
+.hm-cell .e-dot { width: 5.5px; height: 5.5px; }
+
+.m-bg-5 { background: linear-gradient(155deg, #10b981, #047857); border-color: #34d399; color: #fff; }
+.m-bg-4 { background: linear-gradient(155deg, #4ade80, #15803d); border-color: #86efac; color: #052e16; }
+.m-bg-3 { background: linear-gradient(155deg, #facc15, #a16207); border-color: #fde047; color: #1a1300; }
+.m-bg-2 { background: linear-gradient(155deg, #fb923c, #c2410c); border-color: #fdba74; color: #fff; }
+.m-bg-1 { background: linear-gradient(155deg, #f87171, #b91c1c); border-color: #fca5a5; color: #fff; }
+
+/* Schedule Timeline Blocks */
+.ev-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; border-radius: 14px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border);
+  border-left: 4px solid var(--cat-study); margin-bottom: 8px;
+  transition: border-color .15s, background .15s;
+}
+.ev-card.training { border-left-color: var(--cat-training); }
+.ev-card.life { border-left-color: var(--cat-life); }
+.ev-card.now {
+  background: rgba(163, 230, 53, 0.08);
+  border-color: rgba(163, 230, 53, 0.45);
+  box-shadow: 0 0 24px rgba(163, 230, 53, 0.12);
+}
+.now-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border-radius: 99px;
+  background: var(--accent); color: var(--accent-ink);
+  font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.now-pill i { width: 5px; height: 5px; border-radius: 99px; background: currentColor; }
+
+/* Sliders, Savings & Wallpapers */
+.slider-row { display: grid; gap: 6px; padding: 11px 13px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border); }
+.slider-row input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+.savings-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.saving-card { padding: 15px; border-radius: 16px; background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
+
+.wall-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wall-card {
+  position: relative; height: 96px; border-radius: 15px; overflow: hidden;
+  border: 2px solid var(--glass-border); background-size: cover; background-position: center;
+  display: flex; align-items: flex-end; padding: 11px; font-size: 12.5px; font-weight: 750; text-align: left;
+}
+.wall-card::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent, rgba(0,0,0,0.84)); }
+.wall-card span { position: relative; z-index: 1; }
+.wall-card.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.verse-quote { font-size: 18px; line-height: 1.5; letter-spacing: -0.02em; margin: 6px 0; font-weight: 500; }
+
+/* Modal & Toast */
+dialog.modal {
+  width: min(460px, calc(100% - 28px)); padding: 20px; border-radius: 22px;
+  background: rgba(14, 19, 27, 0.94); border: 1px solid var(--glass-border-hi);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 32px 90px rgba(0,0,0,0.78);
+  backdrop-filter: blur(28px); color: var(--text);
+}
+dialog.modal::backdrop { background: rgba(0,0,0,0.68); backdrop-filter: blur(6px); }
+dialog.modal h3 { margin: 0 0 14px; font-size: 17px; }
+dialog.modal label { display: grid; gap: 5px; font-size: 12px; color: var(--muted); font-weight: 650; }
+
+.toast {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 90;
+  padding: 9px 16px; border-radius: 99px;
+  background: var(--accent); color: var(--accent-ink);
+  font-size: 13px; font-weight: 750; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(4px); }
+
+.empty { padding: 22px; text-align: center; color: var(--muted); font-size: 13px; border: 1px dashed var(--glass-border); border-radius: 14px; }
+
+@media (max-width: 860px) {
+  .c8, .c7, .c6, .c5, .c4 { grid-column: span 12; }
+  .savings-grid { grid-template-columns: 1fr; }
+  .heatmap-30 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .mood-btn { font-size: 10.5px; padding: 11px 2px; }
+  .nav-btn span { display: none; }
+  .nav-btn { padding: 10px 12px; }
+}
+</style>
+</head>
+<body data-wall="forest">
+<div class="wallpaper" aria-hidden="true">
+  <div class="wallpaper-img"></div>
+  <div class="wallpaper-rain"></div>
+  <div class="wallpaper-glow"></div>
+</div>
+
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <div class="brand-row">
+        <span class="brand-dot"></span>
+        <span class="brand-title">Northstar</span>
+      </div>
+      <div class="brand-sub" id="greetingLine"></div>
+    </div>
+    <div class="countdown-strip" id="countdownStrip"></div>
+  </header>
+
+  <!-- HOME -->
+  <section class="page active" id="page-home">
+    <div class="grid">
+      <div class="card glass c7">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Verse of the day</div>
+            <div class="muted" id="verseRef" style="margin-top:2px"></div>
+          </div>
+          <button class="btn sm ghost" onclick="editVerseModal()">Edit verse</button>
+        </div>
+        <div class="verse-quote" id="verseText"></div>
+        <div class="divider"></div>
+        <div class="stack">
+          <div class="row wrap between">
+            <span class="eyebrow">Bible Check-In</span>
+            <button class="chip" id="bibleCompleteChip" onclick="toggleBibleComplete()">Mark Complete</button>
+          </div>
+          <input class="input" id="biblePassage" placeholder="Passage read (e.g. Romans 8:1–11)">
+          <textarea class="textarea" id="bibleTakeaway" placeholder="1–2 sentence takeaway…"></textarea>
+          <div class="row" style="justify-content:flex-end">
+            <button class="btn primary sm" onclick="saveBibleCheckin()">Save check-in</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card glass c5">
+        <div class="card-head">
+          <h2>Today's anchors</h2>
+          <button class="btn sm ghost" onclick="go('daily')">Manage →</button>
+        </div>
+        <div class="row between" style="margin-bottom:10px">
+          <div>
+            <div class="metric num" id="homeStreak">0d</div>
+            <div class="muted">Streak</div>
+          </div>
+          <div style="text-align:right">
+            <div class="metric num" id="homeWeekPct" style="color:var(--accent)">0%</div>
+            <div class="muted">7-day rate</div>
+          </div>
+        </div>
+        <div class="progress" style="margin-bottom:12px"><i id="homeWeekBar" style="width:0%"></i></div>
+        <div id="homeAnchors"></div>
+      </div>
+
+      <!-- Mood Box: Energy Dots on Selected Mood & History Days -->
+      <div class="card glass c7">
+        <div class="card-head">
+          <div>
+            <h2>End-of-day mood</h2>
+            <div class="muted" id="moodStatusText">Tap a state to log today</div>
+          </div>
+          <div class="row">
+            <button class="chip tired" id="moodTagTired" onclick="toggleMoodTag('Tired')">Tired</button>
+            <button class="chip energised" id="moodTagEnergised" onclick="toggleMoodTag('Energised')">Energised</button>
+          </div>
+        </div>
+        <div class="mood-grid">
+          <button class="mood-btn" data-m="5" onclick="setMood(5)"><span class="mood-dot"></span>Great</button>
+          <button class="mood-btn" data-m="4" onclick="setMood(4)"><span class="mood-dot"></span>Good</button>
+          <button class="mood-btn" data-m="3" onclick="setMood(3)"><span class="mood-dot"></span>Okay</button>
+          <button class="mood-btn" data-m="2" onclick="setMood(2)"><span class="mood-dot"></span>Low</button>
+          <button class="mood-btn" data-m="1" onclick="setMood(1)"><span class="mood-dot"></span>Rough</button>
+        </div>
+        <div class="row" style="margin-bottom:14px">
+          <input class="input" id="oneWinInput" placeholder="One win today…">
+          <button class="btn primary sm" onclick="saveOneWin()">Save win</button>
+        </div>
+        <div class="divider"></div>
+        <div class="row between">
+          <span class="eyebrow">7-Day Mood & Energy</span>
+          <span class="muted num" id="moodAvgText">Avg: —</span>
+        </div>
+        <div class="mood-strip" id="moodStrip"></div>
+        <div class="row wrap" style="gap:12px;margin-top:8px">
+          <span class="row" style="gap:5px;font-size:11px;color:var(--muted)"><i class="e-dot tired" style="box-shadow:none"></i>Tired</span>
+          <span class="row" style="gap:5px;font-size:11px;color:var(--muted)"><i class="e-dot energised" style="box-shadow:none"></i>Energised</span>
+        </div>
+        <div id="recentWins" style="margin-top:10px"></div>
+      </div>
+
+      <!-- Quick Brain Dump -->
+      <div class="card glass c5">
+        <div class="card-head">
+          <h2>Quick brain dump</h2>
+          <button class="btn sm ghost" onclick="go('tasks')"><span class="num" id="homeOpenTasks">0</span> open tasks →</button>
+        </div>
+        <textarea class="textarea" id="homeDumpInput" placeholder="Bus-ride idea, random thought, reminder…"></textarea>
+        <div class="row between" style="margin-top:10px">
+          <span class="muted">Zero pressure inbox</span>
+          <button class="btn primary sm" onclick="captureDump('homeDumpInput')">Capture</button>
+        </div>
+        <div class="divider"></div>
+        <div class="eyebrow" style="margin-bottom:8px">Latest captured</div>
+        <div id="homeDumpPreview"></div>
+      </div>
+
+      <!-- Sleep & Wake Consistency Tracker -->
+      <div class="card glass c12">
+        <div class="card-head wrap">
+          <div>
+            <h2>Sleep & wake consistency</h2>
+            <div class="muted" id="sleepSummary">Log bedtime & wake time to track duration and consistency</div>
+          </div>
+          <div class="row wrap" style="gap:10px">
+            <div>
+              <div class="muted" style="font-size:11px">Avg sleep</div>
+              <b class="num" id="sleepAvgDur">—</b>
+            </div>
+            <div>
+              <div class="muted" style="font-size:11px">Wake variance</div>
+              <b class="num" id="sleepWakeVar">—</b>
+            </div>
+          </div>
+        </div>
+        <div class="row wrap" style="gap:10px;margin-bottom:14px">
+          <label class="muted" style="display:grid;gap:4px;font-size:11.5px;font-weight:650">
+            Bedtime
+            <input class="input num" type="time" id="sleepBedInput" value="21:00">
+          </label>
+          <label class="muted" style="display:grid;gap:4px;font-size:11.5px;font-weight:650">
+            Wake time
+            <input class="input num" type="time" id="sleepWakeInput" value="05:00">
+          </label>
+          <button class="chip" id="sleepGymChip" type="button" style="align-self:flex-end;height:40px" onclick="toggleSleepGym()">Gym day</button>
+          <button class="btn primary sm" type="button" style="align-self:flex-end;height:40px" onclick="saveSleepLog()">Save log</button>
+        </div>
+        <div id="sleepRecentList"></div>
+      </div>
+
+      <!-- 30-Day Mood & Energy Heatmap -->
+      <div class="card glass c12">
+        <div class="card-head wrap">
+          <div>
+            <h2>30-day mood & energy heatmap</h2>
+            <div class="muted" id="heatmapSummary">Hover or tap any day to inspect</div>
+          </div>
+          <div class="row wrap" style="gap:8px;font-size:11px;color:var(--muted)">
+            <span>5 Great</span>
+            <span>4 Good</span>
+            <span>3 Okay</span>
+            <span>2 Low</span>
+            <span>1 Rough</span>
+          </div>
+        </div>
+        <div class="heatmap-30" id="heatmap30"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DAILY ANCHORS (With Full Edit Support) -->
+  <section class="page" id="page-daily">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Daily rhythm</div>
+        <h1>Anchors & streaks</h1>
+        <p>Edit or add anchors anytime; tag unchecked items to spot friction.</p>
+      </div>
+      <button class="btn primary" onclick="openAddAnchor()">+ Add anchor</button>
+    </div>
+    <div class="grid">
+      <div class="card glass c8"><div id="dailyAnchorList"></div></div>
+      <div class="card glass c4">
+        <div class="card-head"><h2>Consistency</h2></div>
+        <div class="metric num" id="dailyWeekPct">0%</div>
+        <div class="muted" style="margin-bottom:10px">Last 7 days completion</div>
+        <div class="progress"><i id="dailyWeekBar" style="width:0%"></i></div>
+        <div class="divider"></div>
+        <div class="eyebrow" style="margin-bottom:8px">Friction tags logged</div>
+        <div id="frictionSummary"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCHEDULE WITH TIMELINE & DUPLICATE YESTERDAY -->
+  <section class="page" id="page-schedule">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Time blocks</div>
+        <h1>Schedule timeline</h1>
+        <p>Start + end times, live "Now" indicator, and one-tap templates.</p>
+      </div>
+      <button class="btn primary" onclick="openAddEvent()">+ Add block</button>
+    </div>
+    <div class="card glass">
+      <div class="row wrap between" style="margin-bottom:14px">
+        <input class="input" type="date" id="scheduleDate" style="max-width:190px" onchange="renderSchedule()">
+        <div class="row wrap">
+          <button class="btn sm" onclick="copyYesterdayBlocks()">Copy yesterday</button>
+          <div class="seg">
+            <button onclick="stampTemplate('gym')">Gym Day</button>
+            <button onclick="stampTemplate('rest')">Rest / Football Day</button>
+          </div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div id="scheduleList"></div>
+    </div>
+    <div class="card glass" style="margin-top:14px">
+      <div class="card-head wrap">
+        <div>
+          <div class="eyebrow">Two-way bridge</div>
+          <h2>Google Calendar sync</h2>
+          <div class="muted" id="gcalStatusText">Connect a Web OAuth Client ID to push schedule blocks & pull Google events</div>
+        </div>
+        <div class="row wrap" style="gap:8px">
+          <button class="btn sm" id="gcalConnectBtn" type="button" onclick="connectGoogleCalendar()">Connect Google</button>
+          <button class="btn sm primary" id="gcalSyncBtn" type="button" onclick="syncGoogleCalendar()">Sync now</button>
+        </div>
+      </div>
+      <div class="row wrap" style="gap:10px;margin-bottom:10px">
+        <label class="muted" style="display:grid;gap:4px;font-size:11.5px;font-weight:650;flex:1;min-width:240px">
+          Google OAuth Web Client ID
+          <input class="input" id="gcalClientIdInput" placeholder="1234567890-abc.apps.googleusercontent.com" oninput="saveGcalConfig()">
+        </label>
+        <label class="muted" style="display:grid;gap:4px;font-size:11.5px;font-weight:650">
+          Timezone
+          <input class="input" id="gcalTzInput" style="width:170px" oninput="saveGcalConfig()">
+        </label>
+      </div>
+      <div class="row wrap between" style="gap:8px">
+        <div class="muted num" id="gcalMetaText">Not connected · No sync token yet</div>
+        <div class="row wrap" style="gap:6px">
+          <button class="btn sm ghost" type="button" onclick="resetGcalSyncToken()">Reset sync token</button>
+          <button class="btn sm ghost" type="button" onclick="disconnectGoogleCalendar()">Disconnect</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASSESSMENTS -->
+  <section class="page" id="page-assessments">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Academics</div>
+        <h1>Assessments & error log</h1>
+        <p>Auto-schedules a 1-week-prior reminder when Google Calendar is linked.</p>
+      </div>
+      <button class="btn primary" onclick="openAddAssessment()">+ Add assessment</button>
+    </div>
+    <div class="grid">
+      <div class="card glass c7">
+        <div class="card-head"><h2>Upcoming & completed</h2></div>
+        <div id="assessmentList"></div>
+      </div>
+      <div class="card glass c5">
+        <div class="card-head"><h2>Error log</h2></div>
+        <input class="input" id="errorSearch" placeholder="Search subject or mistake…" oninput="renderErrors()" style="margin-bottom:12px">
+        <div id="errorList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GRIFFITH 2029 -->
+  <section class="page" id="page-uni">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Future planning</div>
+        <h1>Griffith University · 2029</h1>
+        <p>Track your savings buckets, NDIS prep, and weekly student budget.</p>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card glass c12">
+        <div class="card-head"><h2>Savings buckets · AUD</h2><span class="muted">Update any bucket target or balance</span></div>
+        <div class="savings-grid" id="savingsGrid"></div>
+      </div>
+      <div class="card glass c5">
+        <div class="card-head"><h2>NDIS Prep Checklist</h2><span class="badge num" id="ndisBadge">0%</span></div>
+        <div id="ndisList"></div>
+        <div class="progress" style="margin-top:12px"><i id="ndisBar" style="width:0%"></i></div>
+      </div>
+      <div class="card glass c7">
+        <div class="card-head">
+          <h2>Weekly Student Budget Simulator</h2>
+          <div style="text-align:right">
+            <span class="muted">Weekly surplus</span>
+            <div class="metric num" id="budgetSurplus" style="font-size:22px">+$0</div>
+          </div>
+        </div>
+        <div class="stack" id="budgetSliders"></div>
+        <div class="divider"></div>
+        <div class="row between" style="margin-bottom:6px">
+          <span class="muted">Expenses vs Income</span>
+          <span class="num muted" id="budgetRatioText">0%</span>
+        </div>
+        <div class="progress"><i id="budgetBar" style="width:0%"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TASKS & QUICK-SORT BRAIN DUMP -->
+  <section class="page" id="page-tasks">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">Execution</div>
+        <h1>Tasks & brain dump</h1>
+        <p>Sort brain dump thoughts straight into tasks, anchors, schedule, or assessments.</p>
+      </div>
+      <button class="btn primary" onclick="openAddTask()">+ Add task</button>
+    </div>
+    <div class="grid">
+      <div class="card glass c6">
+        <div class="card-head wrap">
+          <h2>To-do list</h2>
+          <div class="seg" id="taskFilterSeg">
+            <button class="active" data-f="all" onclick="setTaskFilter('all')">All</button>
+            <button data-f="open" onclick="setTaskFilter('open')">Open</button>
+            <button data-f="done" onclick="setTaskFilter('done')">Done</button>
+            <button data-f="high" onclick="setTaskFilter('high')">High</button>
+          </div>
+        </div>
+        <div id="taskList"></div>
+      </div>
+      <div class="card glass c6">
+        <div class="card-head"><h2>Brain dump inbox</h2></div>
+        <textarea class="textarea" id="tasksDumpInput" placeholder="Dump anything on your mind…" style="min-height:90px"></textarea>
+        <div class="row" style="justify-content:flex-end;margin-top:8px">
+          <button class="btn primary sm" onclick="captureDump('tasksDumpInput')">Capture</button>
+        </div>
+        <div class="divider"></div>
+        <div id="dumpList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="page" id="page-settings">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">System & preferences</div>
+        <h1>Settings</h1>
+        <p>Liquid glass look, countdown targets, and backups.</p>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card glass c6">
+        <div class="card-head"><h2>Liquid glass & atmosphere</h2></div>
+        <div class="wall-cards" style="margin-bottom:14px">
+          <button class="wall-card" data-w="forest" style="background-image:url('rain-forest.webp')" onclick="setWallpaper('forest')"><span>Rainy Forest</span></button>
+          <button class="wall-card" data-w="city" style="background-image:url('rain-window.webp')" onclick="setWallpaper('city')"><span>Rainy City Window</span></button>
+        </div>
+        <div class="stack">
+          <div class="slider-row">
+            <div class="row between"><span class="muted">Frosted blur depth</span><span class="num muted" id="blurVal">24px</span></div>
+            <input type="range" min="6" max="34" value="24" id="blurSlider" oninput="updateVisuals()">
+          </div>
+          <div class="slider-row">
+            <div class="row between"><span class="muted">Liquid glass sheen</span><span class="num muted" id="sheenVal">14%</span></div>
+            <input type="range" min="4" max="28" value="14" id="sheenSlider" oninput="updateVisuals()">
+          </div>
+          <div class="slider-row">
+            <div class="row between"><span class="muted">Backdrop contrast dim</span><span class="num muted" id="dimVal">68%</span></div>
+            <input type="range" min="45" max="88" value="68" id="dimSlider" oninput="updateVisuals()">
+          </div>
+          <div class="row between" style="padding:6px 2px">
+            <div>
+              <div style="font-weight:600">Ambient motion</div>
+              <div class="muted">Rain & slow wallpaper drift</div>
+            </div>
+            <button class="chip" id="motionToggleBtn" onclick="toggleMotion()">Active</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card glass c6">
+        <div class="card-head"><h2>Countdowns</h2></div>
+        <div class="stack">
+          <label class="muted">WACE Exams target date
+            <input class="input" type="date" id="waceDateInput" style="margin-top:4px">
+          </label>
+          <label class="muted">Griffith Tri 1 (2029) target date
+            <input class="input" type="date" id="griffithDateInput" style="margin-top:4px">
+          </label>
+          <button class="btn primary sm" onclick="saveCountdownDates()">Save countdowns</button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="card-head"><h2>Data & backups</h2></div>
+        <div class="row wrap">
+          <button class="btn sm" onclick="exportJSON()">Export JSON</button>
+          <label class="btn sm" style="cursor:pointer">Import JSON<input type="file" accept="application/json" hidden onchange="importJSON(event)"></label>
+          <button class="btn sm danger" onclick="resetWorkspace()">Reset data</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="nav-dock" aria-label="Main navigation">
+  <button class="nav-btn active" data-p="home" onclick="go('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+    <span>Home</span>
+  </button>
+  <button class="nav-btn" data-p="daily" onclick="go('daily')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    <span>Daily</span>
+  </button>
+  <button class="nav-btn" data-p="schedule" onclick="go('schedule')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    <span>Schedule</span>
+  </button>
+  <button class="nav-btn" data-p="assessments" onclick="go('assessments')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    <span>Assess</span>
+  </button>
+  <button class="nav-btn" data-p="uni" onclick="go('uni')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    <span>Griffith</span>
+  </button>
+  <button class="nav-btn" data-p="tasks" onclick="go('tasks')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+    <span>Tasks</span>
+  </button>
+  <button class="nav-btn" data-p="settings" onclick="go('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<dialog class="modal" id="modal">
+  <h3 id="modalTitle">Edit</h3>
+  <div id="modalBody" class="stack"></div>
+  <div class="row between" style="margin-top:16px">
+    <button class="btn ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn primary" id="modalSave">Save</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE_KEY = 'northstar-life-hub-v4';
+const PREF_KEY = 'northstar-prefs-v4';
+const MOOD_LABELS = { 5: 'Great', 4: 'Good', 3: 'Okay', 2: 'Low', 1: 'Rough' };
+const NDIS_ITEMS = [
+  'Worker Screening & Blue Card',
+  'QLD CRN',
+  'First Aid / CPR',
+  'NDIS Orientation Module',
+  "Driver's Licence",
+  'Resume'
+];
+
+const defaults = () => ({
+  dates: { wace: '2027-10-01', griffith: '2029-02-26' },
+  verse: { text: 'Commit your work to the Lord, and your plans will be established.', ref: 'Proverbs 16:3' },
+  anchors: [
+    { id: 'a1', name: '5:00 AM wake-up' },
+    { id: 'a2', name: 'Gym / bus / movement' },
+    { id: 'a3', name: '4:30 PM study block' },
+    { id: 'a4', name: 'Bible check-in' },
+    { id: 'a5', name: '9:00 PM bedtime' }
+  ],
+  logs: {},
+  events: {},
+  assessments: [],
+  errors: [],
+  tasks: [],
+  dumps: [],
+  moods: {},
+  sleep: {},
+  gcal: {
+    clientId: '',
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Australia/Perth',
+    syncToken: null,
+    lastSync: null,
+    importedIds: []
+  },
+  savings: [
+    { name: 'Locked cushion', target: 15000, saved: 0 },
+    { name: 'Move-in / compliance', target: 2310, saved: 0 },
+    { name: 'Tech + QLD car pool', target: 14118, saved: 0 }
+  ],
+  ndis: [false, false, false, false, false, false],
+  budget: { income: 900, rent: 394, transport: 55, groceries: 100, phone: 20, gym: 15 }
+});
+
+const defaultPrefs = () => ({ wall: 'forest', blur: 24, sheen: 14, dim: 68, motion: true });
+
+let data = loadData();
+let prefs = loadPrefs();
+let taskFilter = 'all';
+
+function loadData() {
+  try { return { ...defaults(), ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') }; }
+  catch { return defaults(); }
+}
+function loadPrefs() {
+  try { return { ...defaultPrefs(), ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') }; }
+  catch { return defaultPrefs(); }
+}
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(data)); renderAll(); }
+function savePrefs() { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); applyPrefs(); }
+function uid() { return Math.random().toString(36).slice(2, 10); }
+function formatLocalDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function today() { return formatLocalDate(new Date()); }
+function dayKeyOffset(offsetDays) {
+  const d = new Date();
+  d.setDate(d.getDate() - offsetDays);
+  return formatLocalDate(d);
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function logFor(day = today()) { return data.logs[day] || (data.logs[day] = { anchors: {}, reasons: {}, bible: {} }); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._t);
+  window._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+function go(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.p === page));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openModal(title, html, onSave) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = html;
+  const dlg = document.getElementById('modal');
+  dlg.showModal();
+  document.getElementById('modalSave').onclick = () => { if (onSave() !== false) dlg.close(); };
+}
+function closeModal() { document.getElementById('modal').close(); }
+
+function renderEnergyDots(tags = []) {
+  const hasT = tags.includes('Tired');
+  const hasE = tags.includes('Energised');
+  if (!hasT && !hasE) return '';
+  return `<span class="energy-corners" aria-hidden="true">${hasT ? '<i class="e-dot tired"></i>' : ''}${hasE ? '<i class="e-dot energised"></i>' : ''}</span>`;
+}
+
+/* Countdowns */
+function renderCountdowns() {
+  const nowMidnight = new Date(today() + 'T00:00:00').getTime();
+  const calc = iso => Math.max(0, Math.ceil((new Date(iso + 'T00:00:00').getTime() - nowMidnight) / 86400000));
+  document.getElementById('countdownStrip').innerHTML = `
+    <div class="cd-pill glass"><span class="label">WACE</span><span class="val num">${calc(data.dates.wace)}d</span></div>
+    <div class="cd-pill glass"><span class="label">Griffith 2029</span><span class="val num">${calc(data.dates.griffith)}d</span></div>`;
+  document.getElementById('waceDateInput').value = data.dates.wace;
+  document.getElementById('griffithDateInput').value = data.dates.griffith;
+}
+function saveCountdownDates() {
+  data.dates.wace = document.getElementById('waceDateInput').value || data.dates.wace;
+  data.dates.griffith = document.getElementById('griffithDateInput').value || data.dates.griffith;
+  save(); toast('Countdowns saved');
+}
+
+/* Verse & Bible */
+function renderBible() {
+  document.getElementById('verseText').textContent = '“' + data.verse.text + '”';
+  document.getElementById('verseRef').textContent = data.verse.ref;
+  const b = logFor().bible || {};
+  document.getElementById('biblePassage').value = b.passage || '';
+  document.getElementById('bibleTakeaway').value = b.takeaway || '';
+  const chip = document.getElementById('bibleCompleteChip');
+  chip.classList.toggle('active', !!b.complete);
+  chip.textContent = b.complete ? 'Completed ✓' : 'Mark Complete';
+}
+function editVerseModal() {
+  openModal('Edit Verse of the Day', `
+    <label>Verse text<textarea class="textarea" id="mVerseText">${esc(data.verse.text)}</textarea></label>
+    <label>Reference<input class="input" id="mVerseRef" value="${esc(data.verse.ref)}"></label>`, () => {
+    data.verse.text = document.getElementById('mVerseText').value.trim() || data.verse.text;
+    data.verse.ref = document.getElementById('mVerseRef').value.trim() || data.verse.ref;
+    save(); toast('Verse updated');
+  });
+}
+function toggleBibleComplete() {
+  const l = logFor();
+  l.bible = l.bible || {};
+  l.bible.complete = !l.bible.complete;
+  if (l.bible.complete) {
+    const ba = data.anchors.find(a => a.name.toLowerCase().includes('bible'));
+    if (ba) l.anchors[ba.id] = true;
+  }
+  save();
+}
+function saveBibleCheckin() {
+  const l = logFor();
+  l.bible = {
+    ...(l.bible || {}),
+    passage: document.getElementById('biblePassage').value.trim(),
+    takeaway: document.getElementById('bibleTakeaway').value.trim(),
+    complete: true
+  };
+  const ba = data.anchors.find(a => a.name.toLowerCase().includes('bible'));
+  if (ba) l.anchors[ba.id] = true;
+  save(); toast('Bible check-in saved');
+}
+
+/* Anchors (Add, Edit, Delete, Reasons, Streak) */
+function renderAnchors() {
+  const l = logFor();
+  const rowHTML = (a, showTools) => `
+    <div class="check-row ${l.anchors[a.id] ? 'done' : ''}">
+      <button class="check-box ${l.anchors[a.id] ? 'checked' : ''}" onclick="toggleAnchor('${a.id}')">${l.anchors[a.id] ? '✓' : ''}</button>
+      <div class="grow">
+        <div class="title" style="font-weight:550">${esc(a.name)}</div>
+        ${showTools && !l.anchors[a.id] ? `<div class="row wrap" style="margin-top:6px">
+          ${['tired', 'ran out of time', 'skipped'].map(tag => `<button class="chip warn ${l.reasons[a.id] === tag ? 'active' : ''}" onclick="setReason('${a.id}','${tag}')">${tag}</button>`).join('')}
+        </div>` : ''}
+      </div>
+      ${showTools ? `<div class="row" style="gap:4px">
+        <button class="btn sm ghost" onclick="editAnchor('${a.id}')">Edit</button>
+        <button class="btn sm ghost" onclick="deleteAnchor('${a.id}')">×</button>
+      </div>` : ''}
+    </div>`;
+  document.getElementById('homeAnchors').innerHTML = data.anchors.map(a => rowHTML(a, false)).join('');
+  document.getElementById('dailyAnchorList').innerHTML = data.anchors.length ? data.anchors.map(a => rowHTML(a, true)).join('') : '<div class="empty">No anchors yet.</div>';
+
+  let streak = 0;
+  for (let i = 0; i < 365; i++) {
+    const log = data.logs[dayKeyOffset(i)];
+    if (log && data.anchors.length && data.anchors.every(a => log.anchors[a.id])) streak++;
+    else break;
+  }
+  let total = 0, done = 0;
+  for (let i = 0; i < 7; i++) {
+    const log = data.logs[dayKeyOffset(i)];
+    total += data.anchors.length;
+    if (log) data.anchors.forEach(a => { if (log.anchors[a.id]) done++; });
+  }
+  const pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('homeStreak').textContent = streak + 'd';
+  document.getElementById('homeWeekPct').textContent = pct + '%';
+  document.getElementById('homeWeekBar').style.width = pct + '%';
+  document.getElementById('dailyWeekPct').textContent = pct + '%';
+  document.getElementById('dailyWeekBar').style.width = pct + '%';
+
+  const counts = { 'tired': 0, 'ran out of time': 0, 'skipped': 0 };
+  Object.values(data.logs).forEach(x => Object.values(x.reasons || {}).forEach(r => { if (counts[r] !== undefined) counts[r]++; }));
+  document.getElementById('frictionSummary').innerHTML = Object.entries(counts).map(([k, v]) =>
+    `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--glass-border)"><span class="muted">${k}</span><b class="num">${v}</b></div>`).join('');
+}
+function toggleAnchor(id) { const l = logFor(); l.anchors[id] = !l.anchors[id]; save(); }
+function setReason(id, tag) { const l = logFor(); l.reasons[id] = l.reasons[id] === tag ? '' : tag; save(); }
+function openAddAnchor() {
+  openModal('New daily anchor', `<label>Anchor name<input class="input" id="mAnchorName" placeholder="e.g. 5:00 AM wake-up"></label>`, () => {
+    const name = document.getElementById('mAnchorName').value.trim();
+    if (!name) return false;
+    data.anchors.push({ id: uid(), name }); save(); toast('Anchor added');
+  });
+}
+function editAnchor(id) {
+  const a = data.anchors.find(x => x.id === id);
+  if (!a) return;
+  openModal('Edit anchor', `<label>Anchor name<input class="input" id="mAnchorName" value="${esc(a.name)}"></label>`, () => {
+    const name = document.getElementById('mAnchorName').value.trim();
+    if (!name) return false;
+    a.name = name; save(); toast('Anchor updated');
+  });
+}
+function deleteAnchor(id) { data.anchors = data.anchors.filter(a => a.id !== id); save(); }
+
+/* Mood, Corner Dots on Moods, 7-Day Strip & 30-Day Heatmap */
+function renderMood() {
+  const m = data.moods[today()] || {};
+  const tags = m.tags || [];
+  const hasTired = tags.includes('Tired');
+  const hasEnergy = tags.includes('Energised');
+
+  document.querySelectorAll('.mood-btn').forEach(b => {
+    const isSel = Number(b.dataset.m) === m.score;
+    b.classList.toggle('active', isSel);
+    b.querySelector('.energy-corners')?.remove();
+    if (isSel && (hasTired || hasEnergy)) {
+      b.insertAdjacentHTML('beforeend', renderEnergyDots(tags));
+    }
+  });
+
+  document.getElementById('moodStatusText').textContent = m.score ? `Today: ${MOOD_LABELS[m.score]}` : 'Tap a state to log today';
+  document.getElementById('oneWinInput').value = m.win || '';
+  document.getElementById('moodTagTired').classList.toggle('active', hasTired);
+  document.getElementById('moodTagEnergised').classList.toggle('active', hasEnergy);
+
+  // 7-Day Strip with Energy Dots
+  const days = [];
+  let sum = 0, cnt = 0;
+  for (let i = 6; i >= 0; i--) {
+    const key = dayKeyOffset(i);
+    const d = new Date(key + 'T00:00:00');
+    const entry = data.moods[key] || {};
+    const label = d.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2);
+    if (entry.score) { sum += entry.score; cnt++; }
+    days.push(`<div class="mood-day">
+      <div class="mood-tile ${entry.score ? 'm-bg-' + entry.score : ''}">
+        ${entry.score || '·'}
+        ${renderEnergyDots(entry.tags || [])}
+      </div>
+      <span>${label}</span>
+    </div>`);
+  }
+  document.getElementById('moodStrip').innerHTML = days.join('');
+  document.getElementById('moodAvgText').textContent = cnt ? `Avg: ${(sum / cnt).toFixed(1)}/5` : 'Avg: —';
+
+  // 30-Day Heatmap
+  const hmCells = [];
+  let hmLogged = 0, hmTired = 0, hmEnergy = 0;
+  for (let i = 29; i >= 0; i--) {
+    const key = dayKeyOffset(i);
+    const d = new Date(key + 'T00:00:00');
+    const entry = data.moods[key] || {};
+    const eTags = entry.tags || [];
+    if (entry.score) hmLogged++;
+    if (eTags.includes('Tired')) hmTired++;
+    if (eTags.includes('Energised')) hmEnergy++;
+    const dayNum = d.getDate();
+    const tip = `${key}: ${entry.score ? MOOD_LABELS[entry.score] : 'Unlogged'}${eTags.length ? ' · ' + eTags.join(', ') : ''}${entry.win ? ' · Win: ' + entry.win : ''}`;
+    hmCells.push(`<button type="button" class="hm-cell ${entry.score ? 'm-bg-' + entry.score : ''}" title="${esc(tip)}" onclick="inspectDay('${key}')">
+      <span>${dayNum}</span>
+      <small>${entry.score ? MOOD_LABELS[entry.score].slice(0, 2) : '—'}</small>
+      ${renderEnergyDots(eTags)}
+    </button>`);
+  }
+  document.getElementById('heatmap30').innerHTML = hmCells.join('');
+  document.getElementById('heatmapSummary').textContent = `${hmLogged}/30 days logged · ${hmTired} Tired · ${hmEnergy} Energised`;
+
+  // Recent wins
+  const wins = Object.entries(data.moods)
+    .filter(([, v]) => v.win)
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .slice(0, 3);
+  document.getElementById('recentWins').innerHTML = wins.map(([d, v]) =>
+    `<div class="row between" style="padding:5px 0;font-size:12px"><span class="muted">${d}</span><span>${esc(v.win)}</span></div>`).join('');
+}
+function inspectDay(key) {
+  const entry = data.moods[key] || {};
+  const moodStr = entry.score ? `${MOOD_LABELS[entry.score]} (${entry.score}/5)` : 'Not logged';
+  const energyStr = (entry.tags && entry.tags.length) ? entry.tags.join(', ') : 'None';
+  openModal(`Day · ${key}`, `
+    <div class="row between"><span class="muted">Mood</span><b>${moodStr}</b></div>
+    <div class="row between"><span class="muted">Energy</span><b>${energyStr}</b></div>
+    <div class="row between"><span class="muted">One win</span><b>${esc(entry.win || '—')}</b></div>`, () => true);
+}
+function setMood(score) {
+  data.moods[today()] = { ...(data.moods[today()] || {}), score };
+  save(); toast(`Logged: ${MOOD_LABELS[score]}`);
+}
+function toggleMoodTag(tag) {
+  const cur = data.moods[today()] || {};
+  const tags = cur.tags || [];
+  cur.tags = tags.includes(tag) ? tags.filter(x => x !== tag) : [...tags, tag];
+  data.moods[today()] = cur;
+  save();
+}
+function saveOneWin() {
+  const win = document.getElementById('oneWinInput').value.trim();
+  data.moods[today()] = { ...(data.moods[today()] || {}), win };
+  save(); toast('Win saved');
+}
+
+/* Schedule Timeline (Start–End, Live "Now", Duplicate Yesterday) */
+function toMins(hhmm) {
+  const [h, m] = (hhmm || '00:00').split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+function renderSchedule() {
+  const day = document.getElementById('scheduleDate').value || today();
+  const list = (data.events[day] || []).slice().sort((a, b) => toMins(a.start || a.time) - toMins(b.start || b.time));
+  const now = new Date();
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const isToday = day === today();
+
+  document.getElementById('scheduleList').innerHTML = list.length ? list.map(e => {
+    const start = e.start || e.time || '16:30';
+    const end = e.end || '';
+    const sM = toMins(start);
+    const eM = end ? toMins(end) : sM + 60;
+    const isNow = isToday && nowMins >= sM && nowMins <= eM;
+    return `<div class="ev-card ${e.cat} ${isNow ? 'now' : ''}">
+      <div>
+        <div class="row wrap" style="gap:8px">
+          <b class="num">${esc(start)}${end ? ' – ' + esc(end) : ''}</b>
+          <span class="badge" style="text-transform:capitalize">${esc(e.cat)}</span>
+          ${isNow ? '<span class="now-pill"><i></i>Now</span>' : ''}
+        </div>
+        <div style="margin-top:3px;font-weight:550">${esc(e.title)}</div>
+      </div>
+      <button class="btn sm ghost" onclick="deleteEvent('${e.id}')">×</button>
+    </div>`;
+  }).join('') : '<div class="empty">No blocks scheduled for this day. Copy yesterday, stamp a template, or add a block.</div>';
+}
+function openAddEvent(prefillTitle = '') {
+  let pickedCat = 'study';
+  openModal('New schedule block', `
+    <div class="row">
+      <label style="flex:1">Start<input class="input" type="time" id="mEvStart" value="16:30"></label>
+      <label style="flex:1">End<input class="input" type="time" id="mEvEnd" value="18:00"></label>
+    </div>
+    <label>Block title<input class="input" id="mEvTitle" value="${esc(prefillTitle)}" placeholder="e.g. Focused study block"></label>
+    <div class="muted" style="font-weight:650">Category</div>
+    <div class="seg" id="mEvCatSeg">
+      <button type="button" class="active" data-c="study">Study</button>
+      <button type="button" data-c="training">Training</button>
+      <button type="button" data-c="life">Uni/Life</button>
+    </div>`, () => {
+    const title = document.getElementById('mEvTitle').value.trim();
+    const start = document.getElementById('mEvStart').value || '16:30';
+    const end = document.getElementById('mEvEnd').value || '';
+    if (!title) return false;
+    const day = document.getElementById('scheduleDate').value || today();
+    (data.events[day] ??= []).push({ id: uid(), start, end, time: start, title, cat: pickedCat });
+    save(); toast('Block added');
+  });
+  document.querySelectorAll('#mEvCatSeg button').forEach(b => b.onclick = () => {
+    pickedCat = b.dataset.c;
+    document.querySelectorAll('#mEvCatSeg button').forEach(x => x.classList.toggle('active', x === b));
+  });
+}
+function copyYesterdayBlocks() {
+  const day = document.getElementById('scheduleDate').value || today();
+  const d = new Date(day + 'T00:00:00');
+  d.setDate(d.getDate() - 1);
+  const yKey = formatLocalDate(d);
+  const prev = data.events[yKey] || [];
+  if (!prev.length) { toast('No blocks on previous day'); return; }
+  data.events[day] = prev.map(x => ({ ...x, id: uid() }));
+  save(); toast('Copied blocks from previous day');
+}
+function stampTemplate(type) {
+  const day = document.getElementById('scheduleDate').value || today();
+  const blocks = type === 'gym'
+    ? [['05:00', '05:45', 'Wake up & bus', 'life'], ['06:00', '07:15', 'Gym / strength', 'training'], ['08:30', '15:15', 'School', 'life'], ['16:30', '18:30', 'Deep study block', 'study'], ['21:00', '05:00', 'Sleep', 'life']]
+    : [['09:00', '10:00', 'Recovery / mobility', 'life'], ['11:00', '12:30', 'Football / speed & agility', 'training'], ['16:30', '18:00', 'Study block', 'study'], ['20:30', '21:30', 'Weekly reset', 'life']];
+  data.events[day] = blocks.map(([start, end, title, cat]) => ({ id: uid(), start, end, time: start, title, cat }));
+  save(); toast(type === 'gym' ? 'Gym Day stamped' : 'Rest / Football Day stamped');
+}
+function deleteEvent(id) {
+  const day = document.getElementById('scheduleDate').value || today();
+  data.events[day] = (data.events[day] || []).filter(e => e.id !== id);
+  save();
+}
+
+/* Assessments & Error Log */
+function renderAssessments() {
+  const sorted = data.assessments.slice().sort((a, b) => a.due.localeCompare(b.due));
+  document.getElementById('assessmentList').innerHTML = sorted.length ? sorted.map(a => `
+    <div style="padding:12px 0;border-bottom:1px solid var(--glass-border)">
+      <div class="row between">
+        <div>
+          <b>${esc(a.subject)}</b> · ${esc(a.name)}
+          <div class="muted num">Due ${esc(a.due)} ${a.done ? `· Mark: <b style="color:var(--accent)">${esc(a.mark)}</b>` : '· 1-wk reminder queued'}</div>
+        </div>
+        <div class="row">
+          ${!a.done ? `<button class="btn sm primary" onclick="completeAssessment('${a.id}')">Log mark</button>` : '<span class="badge">Done</span>'}
+          <button class="btn sm ghost" onclick="deleteAssessment('${a.id}')">×</button>
+        </div>
+      </div>
+    </div>`).join('') : '<div class="empty">No assessments added yet.</div>';
+  renderErrors();
+}
+function openAddAssessment(prefillName = '') {
+  openModal('New assessment', `
+    <label>Subject<input class="input" id="mAsSub" placeholder="e.g. Maths Methods"></label>
+    <label>Assessment name<input class="input" id="mAsName" value="${esc(prefillName)}" placeholder="e.g. Unit 3 Test"></label>
+    <label>Due date<input class="input" type="date" id="mAsDue" value="${today()}"></label>`, () => {
+    const subject = document.getElementById('mAsSub').value.trim();
+    const name = document.getElementById('mAsName').value.trim();
+    const due = document.getElementById('mAsDue').value;
+    if (!subject || !name) return false;
+    data.assessments.push({ id: uid(), subject, name, due, done: false });
+    save(); toast('Assessment saved');
+  });
+}
+function completeAssessment(id) {
+  const a = data.assessments.find(x => x.id === id);
+  if (!a) return;
+  openModal(`Complete: ${a.name}`, `
+    <label>Final mark<input class="input" id="mAsMark" placeholder="e.g. 84%"></label>
+    <label>Main mistake / lesson<textarea class="textarea" id="mAsMistake" placeholder="What will you fix next time?"></textarea></label>`, () => {
+    const mark = document.getElementById('mAsMark').value.trim() || '—';
+    const mistake = document.getElementById('mAsMistake').value.trim();
+    a.done = true; a.mark = mark;
+    data.errors.unshift({ id: uid(), subject: a.subject, name: a.name, mark, mistake, due: a.due });
+    save(); toast('Logged to error log');
+  });
+}
+function deleteAssessment(id) { data.assessments = data.assessments.filter(a => a.id !== id); save(); }
+function renderErrors() {
+  const q = (document.getElementById('errorSearch').value || '').toLowerCase();
+  const list = data.errors.filter(e => (e.subject + e.name + e.mistake).toLowerCase().includes(q));
+  document.getElementById('errorList').innerHTML = list.length ? list.map(e => `
+    <div style="padding:10px 0;border-bottom:1px solid var(--glass-border)">
+      <div class="row between"><b>${esc(e.subject)} · ${esc(e.name)}</b><span class="badge num">${esc(e.mark)}</span></div>
+      <div class="muted" style="margin-top:4px">${esc(e.mistake || 'No mistake noted')}</div>
+    </div>`).join('') : '<div class="empty">Completed assessments and mistakes appear here.</div>';
+}
+
+/* Griffith 2029 */
+function renderUni() {
+  document.getElementById('savingsGrid').innerHTML = data.savings.map((s, i) => {
+    const pct = Math.min(100, Math.round(s.saved / Math.max(1, s.target) * 100));
+    return `<div class="saving-card">
+      <div class="eyebrow">Bucket ${i + 1}</div>
+      <div style="font-weight:700;margin-top:3px">${esc(s.name)}</div>
+      <div class="metric num" style="margin:8px 0 2px">$${s.saved.toLocaleString()}</div>
+      <div class="muted num" style="margin-bottom:8px">of $${s.target.toLocaleString()} (${pct}%)</div>
+      <div class="progress"><i style="width:${pct}%"></i></div>
+      <button class="btn sm" style="margin-top:10px;width:100%" onclick="editSaving(${i})">Update</button>
+    </div>`;
+  }).join('');
+
+  document.getElementById('ndisList').innerHTML = NDIS_ITEMS.map((item, i) => `
+    <div class="check-row ${data.ndis[i] ? 'done' : ''}">
+      <button class="check-box ${data.ndis[i] ? 'checked' : ''}" onclick="data.ndis[${i}]=!data.ndis[${i}];save()">${data.ndis[i] ? '✓' : ''}</button>
+      <div class="grow title">${item}</div>
+    </div>`).join('');
+  const np = Math.round(data.ndis.filter(Boolean).length / NDIS_ITEMS.length * 100);
+  document.getElementById('ndisBadge').textContent = np + '%';
+  document.getElementById('ndisBar').style.width = np + '%';
+
+  const defs = [
+    ['income', 'Net NDIS income', 0, 1500, 10],
+    ['rent', 'Griffith Village rent', 0, 700, 1],
+    ['transport', 'Transport', 0, 200, 5],
+    ['groceries', 'Groceries', 0, 250, 5],
+    ['phone', 'Phone plan', 0, 80, 1],
+    ['gym', 'Gym membership', 0, 60, 1]
+  ];
+  document.getElementById('budgetSliders').innerHTML = defs.map(([k, lbl, min, max, step]) => `
+    <div class="slider-row">
+      <div class="row between"><span class="muted">${lbl}</span><b class="num" id="bVal-${k}">$${data.budget[k]}</b></div>
+      <input type="range" min="${min}" max="${max}" step="${step}" value="${data.budget[k]}" oninput="updateBudget('${k}',this.value)">
+    </div>`).join('');
+  updateBudgetSummary();
+}
+function updateBudget(k, val) {
+  data.budget[k] = Number(val);
+  document.getElementById('bVal-' + k).textContent = '$' + val;
+  localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  updateBudgetSummary();
+}
+function updateBudgetSummary() {
+  const b = data.budget;
+  const exp = b.rent + b.transport + b.groceries + b.phone + b.gym;
+  const sur = b.income - exp;
+  const el = document.getElementById('budgetSurplus');
+  el.textContent = (sur >= 0 ? '+$' : '-$') + Math.abs(sur);
+  el.style.color = sur >= 0 ? 'var(--accent)' : '#f87171';
+  const ratio = b.income ? Math.round(exp / b.income * 100) : 100;
+  document.getElementById('budgetRatioText').textContent = `${ratio}% used ($${exp} / $${b.income})`;
+  document.getElementById('budgetBar').style.width = Math.min(100, ratio) + '%';
+  document.getElementById('budgetBar').style.background = sur >= 0 ? 'var(--accent)' : '#f87171';
+}
+function editSaving(i) {
+  const s = data.savings[i];
+  openModal('Update ' + s.name, `
+    <label>Current saved ($)<input class="input" type="number" id="mSavCur" value="${s.saved}"></label>
+    <label>Target ($)<input class="input" type="number" id="mSavTgt" value="${s.target}"></label>`, () => {
+    s.saved = Math.max(0, Number(document.getElementById('mSavCur').value) || 0);
+    s.target = Math.max(1, Number(document.getElementById('mSavTgt').value) || 1);
+    save(); toast('Bucket updated');
+  });
+}
+
+/* Tasks & Quick-Sort Brain Dump */
+function setTaskFilter(f) {
+  taskFilter = f;
+  document.querySelectorAll('#taskFilterSeg button').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+  renderTasks();
+}
+function renderTasks() {
+  const list = data.tasks.filter(t =>
+    taskFilter === 'all' || (taskFilter === 'open' && !t.done) || (taskFilter === 'done' && t.done) || (taskFilter === 'high' && t.priority === 'high'));
+  document.getElementById('taskList').innerHTML = list.length ? list.map(t => `
+    <div class="check-row ${t.done ? 'done' : ''}">
+      <button class="check-box ${t.done ? 'checked' : ''}" onclick="toggleTask('${t.id}')">${t.done ? '✓' : ''}</button>
+      <div class="grow title">${esc(t.title)} ${t.priority === 'high' ? '<span class="badge" style="color:#fca5a5;background:rgba(239,68,68,0.16);margin-left:6px">High</span>' : ''}</div>
+      <button class="btn sm ghost" onclick="deleteTask('${t.id}')">×</button>
+    </div>`).join('') : '<div class="empty">No tasks here.</div>';
+  document.getElementById('homeOpenTasks').textContent = data.tasks.filter(t => !t.done).length;
+
+  const dumpHTML = data.dumps.length ? data.dumps.map(d => `
+    <div style="padding:10px 0;border-bottom:1px solid var(--glass-border)">
+      <div style="font-size:13.5px;margin-bottom:7px">${esc(d.text)}</div>
+      <div class="row wrap" style="gap:5px">
+        <button class="btn sm" onclick="sortDump('${d.id}','task')">→ Task</button>
+        <button class="btn sm" onclick="sortDump('${d.id}','anchor')">→ Anchor</button>
+        <button class="btn sm" onclick="sortDump('${d.id}','block')">→ Block</button>
+        <button class="btn sm" onclick="sortDump('${d.id}','assess')">→ Assess</button>
+        <button class="btn sm ghost" style="margin-left:auto" onclick="deleteDump('${d.id}')">×</button>
+      </div>
+    </div>`).join('') : '<div class="empty">Inbox is clear.</div>';
+  document.getElementById('dumpList').innerHTML = dumpHTML;
+  document.getElementById('homeDumpPreview').innerHTML = data.dumps.slice(0, 2).map(d =>
+    `<div class="muted" style="padding:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">• ${esc(d.text)}</div>`).join('') || '<div class="muted">Nothing waiting.</div>';
+}
+function sortDump(id, target) {
+  const item = data.dumps.find(x => x.id === id);
+  if (!item) return;
+  data.dumps = data.dumps.filter(x => x.id !== id);
+  if (target === 'task') {
+    data.tasks.unshift({ id: uid(), title: item.text, priority: 'normal', done: false });
+    save(); toast('Moved to tasks');
+  } else if (target === 'anchor') {
+    data.anchors.push({ id: uid(), name: item.text });
+    save(); toast('Added as daily anchor');
+  } else if (target === 'block') {
+    save(); go('schedule'); openAddEvent(item.text);
+  } else if (target === 'assess') {
+    save(); go('assessments'); openAddAssessment(item.text);
+  }
+}
+function openAddTask() {
+  let pri = 'normal';
+  openModal('New task', `
+    <label>Task<input class="input" id="mTaskTitle" placeholder="What needs doing?"></label>
+    <div class="muted" style="font-weight:650">Priority</div>
+    <div class="seg" id="mTaskPri">
+      <button type="button" data-pr="low">Low</button>
+      <button type="button" class="active" data-pr="normal">Normal</button>
+      <button type="button" data-pr="high">High</button>
+    </div>`, () => {
+    const title = document.getElementById('mTaskTitle').value.trim();
+    if (!title) return false;
+    data.tasks.unshift({ id: uid(), title, priority: pri, done: false });
+    save(); toast('Task added');
+  });
+  document.querySelectorAll('#mTaskPri button').forEach(b => b.onclick = () => {
+    pri = b.dataset.pr;
+    document.querySelectorAll('#mTaskPri button').forEach(x => x.classList.toggle('active', x === b));
+  });
+}
+function toggleTask(id) { const t = data.tasks.find(x => x.id === id); if (t) t.done = !t.done; save(); }
+function deleteTask(id) { data.tasks = data.tasks.filter(x => x.id !== id); save(); }
+function captureDump(elId) {
+  const el = document.getElementById(elId);
+  const text = el.value.trim();
+  if (!text) return;
+  data.dumps.unshift({ id: uid(), text, at: new Date().toISOString() });
+  el.value = '';
+  save(); toast('Captured');
+}
+function deleteDump(id) { data.dumps = data.dumps.filter(x => x.id !== id); save(); }
+
+/* Appearance & Backups */
+function applyPrefs() {
+  document.body.dataset.wall = prefs.wall;
+  document.documentElement.style.setProperty('--blur', prefs.blur + 'px');
+  document.documentElement.style.setProperty('--glass-sheen', `rgba(255, 255, 255, ${(prefs.sheen / 100).toFixed(2)})`);
+  document.documentElement.style.setProperty('--dim', (prefs.dim / 100).toFixed(2));
+  document.body.classList.toggle('no-motion', !prefs.motion);
+  document.querySelectorAll('.wall-card').forEach(c => c.classList.toggle('active', c.dataset.w === prefs.wall));
+  document.getElementById('blurSlider').value = prefs.blur;
+  document.getElementById('blurVal').textContent = prefs.blur + 'px';
+  document.getElementById('sheenSlider').value = prefs.sheen;
+  document.getElementById('sheenVal').textContent = prefs.sheen + '%';
+  document.getElementById('dimSlider').value = prefs.dim;
+  document.getElementById('dimVal').textContent = prefs.dim + '%';
+  const mb = document.getElementById('motionToggleBtn');
+  mb.textContent = prefs.motion ? 'Active' : 'Paused';
+  mb.classList.toggle('active', prefs.motion);
+}
+function setWallpaper(w) { prefs.wall = w; savePrefs(); }
+function updateVisuals() {
+  prefs.blur = Number(document.getElementById('blurSlider').value);
+  prefs.sheen = Number(document.getElementById('sheenSlider').value);
+  prefs.dim = Number(document.getElementById('dimSlider').value);
+  savePrefs();
+}
+function toggleMotion() { prefs.motion = !prefs.motion; savePrefs(); }
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `northstar-backup-${today()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      data = { ...defaults(), ...parsed };
+      save(); toast('Backup imported');
+    } catch { toast('Invalid JSON file'); }
+  };
+  r.readAsText(file);
+}
+function resetWorkspace() {
+  openModal('Reset workspace data?', `<div class="muted">This clears your logged anchors, moods, tasks, and assessments in this browser. Export a JSON backup first if you want to keep them.</div>`, () => {
+    data = defaults();
+    save();
+    toast('Workspace reset');
+  });
+}
+
+function renderAll() {
+  renderCountdowns();
+  renderBible();
+  renderAnchors();
+  renderMood();
+  renderSleep();
+  renderGcal();
+  renderSchedule();
+  renderAssessments();
+  renderUni();
+  renderTasks();
+}
+
+document.getElementById('scheduleDate').value = today();
+const hr = new Date().getHours();
+const dateStr = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+document.getElementById('greetingLine').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'} · ${dateStr}`;
+applyPrefs();
+renderAll();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+/* Sleep & Wake Consistency Tracker */
+let sleepDraftGym = true;
+
+function parseTimeToMins(hhmm) {
+  if (!hhmm || !hhmm.includes(':')) return null;
+  const [h, m] = hhmm.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+function calcSleepDurationMins(bedStr, wakeStr) {
+  const b = parseTimeToMins(bedStr);
+  const w = parseTimeToMins(wakeStr);
+  if (b === null || w === null) return null;
+  let diff = w - b;
+  if (diff <= 0) diff += 1440;
+  return diff;
+}
+
+function formatDuration(mins) {
+  if (mins === null || mins === undefined) return '—';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+function formatMinsAsClock(mins) {
+  const norm = ((Math.round(mins) % 1440) + 1440) % 1440;
+  const h = String(Math.floor(norm / 60)).padStart(2, '0');
+  const m = String(norm % 60).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
+function toggleSleepGym() {
+  sleepDraftGym = !sleepDraftGym;
+  const chip = document.getElementById('sleepGymChip');
+  chip.classList.toggle('active', sleepDraftGym);
+}
+
+function saveSleepLog() {
+  const bed = document.getElementById('sleepBedInput').value || '21:00';
+  const wake = document.getElementById('sleepWakeInput').value || '05:00';
+  data.sleep = data.sleep || {};
+  data.sleep[today()] = { bed, wake, gym: sleepDraftGym };
+  save();
+  toast('Sleep & wake saved');
+}
+
+function deleteSleepLog(dayKey) {
+  if (data.sleep && data.sleep[dayKey]) {
+    delete data.sleep[dayKey];
+    save();
+  }
+}
+
+function renderSleep() {
+  data.sleep = data.sleep || {};
+  const tLog = data.sleep[today()];
+  if (tLog) {
+    document.getElementById('sleepBedInput').value = tLog.bed || '21:00';
+    document.getElementById('sleepWakeInput').value = tLog.wake || '05:00';
+    sleepDraftGym = !!tLog.gym;
+  }
+  const gymChip = document.getElementById('sleepGymChip');
+  if (gymChip) gymChip.classList.toggle('active', sleepDraftGym);
+
+  const entries = [];
+  for (let i = 0; i < 14; i++) {
+    const key = dayKeyOffset(i);
+    if (data.sleep[key]) entries.push({ key, ...data.sleep[key] });
+  }
+
+  const durations = entries.map(e => calcSleepDurationMins(e.bed, e.wake)).filter(v => v !== null);
+  const avgDur = durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null;
+  document.getElementById('sleepAvgDur').textContent = formatDuration(avgDur);
+
+  const wakeMins = entries.map(e => parseTimeToMins(e.wake)).filter(v => v !== null);
+  let varText = '—';
+  if (wakeMins.length >= 2) {
+    const avgWake = wakeMins.reduce((a, b) => a + b, 0) / wakeMins.length;
+    const maxDev = Math.max(...wakeMins.map(w => Math.abs(w - avgWake)));
+    varText = `±${Math.round(maxDev)}m (${formatMinsAsClock(avgWake)} avg)`;
+  } else if (wakeMins.length === 1) {
+    varText = `${formatMinsAsClock(wakeMins[0])} (1 log)`;
+  }
+  document.getElementById('sleepWakeVar').textContent = varText;
+
+  const recent7 = entries.slice(0, 7);
+  document.getElementById('sleepSummary').textContent = entries.length
+    ? `${entries.length} log${entries.length === 1 ? '' : 's'} in last 14 days · ${entries.filter(e => e.gym).length} gym day${entries.filter(e => e.gym).length === 1 ? '' : 's'}`
+    : 'Log bedtime & wake time to track duration and consistency';
+
+  document.getElementById('sleepRecentList').innerHTML = recent7.length ? recent7.map(e => {
+    const dur = calcSleepDurationMins(e.bed, e.wake);
+    return `<div class="check-row">
+      <div class="grow">
+        <div class="row wrap" style="gap:8px">
+          <b class="num">${esc(e.key)}</b>
+          <span class="num" style="color:var(--accent);font-weight:700">${formatDuration(dur)}</span>
+          <span class="muted num">${esc(e.bed)} → ${esc(e.wake)}</span>
+          ${e.gym ? '<span class="badge">Gym day</span>' : '<span class="badge">Non-gym</span>'}
+        </div>
+      </div>
+      <button class="btn sm ghost" onclick="deleteSleepLog('${e.key}')">×</button>
+    </div>`;
+  }).join('') : '<div class="empty">No sleep logs yet. Set bedtime & wake time above and tap Save log.</div>';
+}
+
+
+/* Google Calendar Sync (Google Identity Services + Calendar API v3) */
+let gcalAccessToken = null;
+let gcalTokenExpiresAt = 0;
+
+function ensureGcalState() {
+  if (!data.gcal) {
+    data.gcal = {
+      clientId: '',
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Australia/Perth',
+      syncToken: null,
+      lastSync: null,
+      importedIds: []
+    };
+  }
+  return data.gcal;
+}
+
+function saveGcalConfig() {
+  const g = ensureGcalState();
+  const cidEl = document.getElementById('gcalClientIdInput');
+  const tzEl = document.getElementById('gcalTzInput');
+  if (cidEl) g.clientId = cidEl.value.trim();
+  if (tzEl) g.tz = tzEl.value.trim() || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Australia/Perth';
+  localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  renderGcal();
+}
+
+function renderGcal() {
+  const g = ensureGcalState();
+  const cidEl = document.getElementById('gcalClientIdInput');
+  const tzEl = document.getElementById('gcalTzInput');
+  if (cidEl && document.activeElement !== cidEl) cidEl.value = g.clientId || '';
+  if (tzEl && document.activeElement !== tzEl) tzEl.value = g.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Australia/Perth';
+
+  const hasToken = !!(gcalAccessToken && Date.now() < gcalTokenExpiresAt - 15000);
+  const statusEl = document.getElementById('gcalStatusText');
+  const metaEl = document.getElementById('gcalMetaText');
+  const btnEl = document.getElementById('gcalConnectBtn');
+
+  if (statusEl) {
+    statusEl.textContent = hasToken
+      ? 'Connected to Google Calendar · Ready to push blocks & sync changes'
+      : g.clientId
+        ? 'Client ID saved · Click Connect Google to authorize Calendar access'
+        : 'Enter a Web OAuth Client ID above to connect Google Calendar';
+  }
+  if (btnEl) btnEl.textContent = hasToken ? 'Refresh token' : 'Connect Google';
+  if (metaEl) {
+    const syncPart = g.lastSync ? `Last sync: ${new Date(g.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Never synced';
+    const tokPart = g.syncToken ? 'Incremental syncToken active' : 'Full sync next';
+    metaEl.textContent = `${syncPart} · ${tokPart}`;
+  }
+}
+
+function loadGisScript() {
+  return new Promise((resolve, reject) => {
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+      resolve();
+      return;
+    }
+    const existing = document.getElementById('gis-client-script');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('Failed to load Google Identity Services')), { once: true });
+      return;
+    }
+    const s = document.createElement('script');
+    s.id = 'gis-client-script';
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.defer = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Failed to load Google Identity Services'));
+    document.head.appendChild(s);
+  });
+}
+
+async function requestGcalToken(interactive = true) {
+  const g = ensureGcalState();
+  if (!g.clientId) {
+    toast('Enter a Google OAuth Web Client ID first');
+    return null;
+  }
+  await loadGisScript();
+  return new Promise((resolve, reject) => {
+    const client = window.google.accounts.oauth2.initTokenClient({
+      client_id: g.clientId,
+      scope: 'https://www.googleapis.com/auth/calendar.events',
+      callback: (resp) => {
+        if (!resp || resp.error) {
+          reject(new Error(resp && resp.error ? resp.error : 'Authorization failed'));
+          return;
+        }
+        gcalAccessToken = resp.access_token;
+        const expiresIn = Number(resp.expires_in) || 3600;
+        gcalTokenExpiresAt = Date.now() + expiresIn * 1000;
+        renderGcal();
+        resolve(gcalAccessToken);
+      }
+    });
+    try {
+      client.requestAccessToken({ prompt: interactive ? '' : 'none' });
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+async function connectGoogleCalendar() {
+  try {
+    const tok = await requestGcalToken(true);
+    if (tok) toast('Google Calendar connected');
+  } catch (err) {
+    toast('Auth error: ' + err.message);
+  }
+}
+
+function disconnectGoogleCalendar() {
+  const g = ensureGcalState();
+  const tok = gcalAccessToken;
+  gcalAccessToken = null;
+  gcalTokenExpiresAt = 0;
+  g.syncToken = null;
+  if (tok && window.google && window.google.accounts && window.google.accounts.oauth2) {
+    window.google.accounts.oauth2.revoke(tok, () => {});
+  }
+  save();
+  toast('Disconnected Google Calendar');
+}
+
+function resetGcalSyncToken() {
+  const g = ensureGcalState();
+  g.syncToken = null;
+  save();
+  toast('Sync token cleared — next sync will run full sync');
+}
+
+function buildRfc3339(dayKey, hhmm) {
+  const [h, m] = (hhmm || '09:00').split(':').map(Number);
+  const d = new Date(`${dayKey}T00:00:00`);
+  d.setHours(h || 0, m || 0, 0, 0);
+  const offsetMin = -d.getTimezoneOffset();
+  const sign = offsetMin >= 0 ? '+' : '-';
+  const absMin = Math.abs(offsetMin);
+  const oh = String(Math.floor(absMin / 60)).padStart(2, '0');
+  const om = String(absMin % 60).padStart(2, '0');
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00${sign}${oh}:${om}`;
+}
+
+async function gcalFetch(url, options = {}) {
+  let token = (gcalAccessToken && Date.now() < gcalTokenExpiresAt - 15000)
+    ? gcalAccessToken
+    : await requestGcalToken(false);
+  if (!token) throw new Error('Not signed in');
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      'Authorization': 'Bearer ' + token,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+  return res;
+}
+
+async function pushSelectedDayEvents(dayKey) {
+  const g = ensureGcalState();
+  const tz = g.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Australia/Perth';
+  const dayEvents = data.events[dayKey] || [];
+  let pushed = 0;
+
+  for (const ev of dayEvents) {
+    const startStr = ev.start || ev.time || '09:00';
+    let endStr = ev.end || '';
+    let endDay = dayKey;
+    if (!endStr) {
+      const sMins = toMins(startStr) + 60;
+      endStr = formatMinsAsClock(sMins);
+      if (sMins >= 1440) {
+        const nd = new Date(`${dayKey}T00:00:00`);
+        nd.setDate(nd.getDate() + 1);
+        endDay = formatLocalDate(nd);
+      }
+    } else if (toMins(endStr) <= toMins(startStr)) {
+      const nd = new Date(`${dayKey}T00:00:00`);
+      nd.setDate(nd.getDate() + 1);
+      endDay = formatLocalDate(nd);
+    }
+
+    const body = {
+      summary: ev.title,
+      description: `Northstar [${ev.cat || 'life'}] block`,
+      start: { dateTime: buildRfc3339(dayKey, startStr), timeZone: tz },
+      end: { dateTime: buildRfc3339(endDay, endStr), timeZone: tz },
+      extendedProperties: {
+        private: { northstarId: ev.id, northstarCat: ev.cat || 'life' }
+      }
+    };
+
+    if (ev.gcalEventId) {
+      const patchRes = await gcalFetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(ev.gcalEventId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body)
+      });
+      if (patchRes.ok) {
+        pushed++;
+        continue;
+      }
+    }
+
+    const insRes = await gcalFetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+      method: 'POST',
+      body: JSON.stringify(body)
+    });
+    if (insRes.ok) {
+      const created = await insRes.json();
+      ev.gcalEventId = created.id;
+      pushed++;
+    }
+  }
+  return pushed;
+}
+
+function applyImportedGcalEvent(item, tz) {
+  if (!item || !item.id) return;
+  const nsId = item.extendedProperties && item.extendedProperties.private && item.extendedProperties.private.northstarId;
+  if (nsId) return; // Skip items already originating from Northstar
+
+  const startRaw = (item.start && (item.start.dateTime || item.start.date)) || '';
+  const endRaw = (item.end && (item.end.dateTime || item.end.date)) || '';
+  if (!startRaw) return;
+
+  const dayKey = startRaw.slice(0, 10);
+  const startClock = startRaw.includes('T') ? startRaw.slice(11, 16) : '09:00';
+  const endClock = endRaw.includes('T') ? endRaw.slice(11, 16) : '';
+  const cat = (item.extendedProperties && item.extendedProperties.private && item.extendedProperties.private.northstarCat) || 'life';
+  const title = item.summary || 'Google Calendar Event';
+
+  data.events[dayKey] = data.events[dayKey] || [];
+  const existingIdx = data.events[dayKey].findIndex(e => e.gcalEventId === item.id);
+
+  if (item.status === 'cancelled') {
+    if (existingIdx !== -1) data.events[dayKey].splice(existingIdx, 1);
+    return;
+  }
+
+  const mapped = {
+    id: existingIdx !== -1 ? data.events[dayKey][existingIdx].id : uid(),
+    gcalEventId: item.id,
+    start: startClock,
+    end: endClock,
+    time: startClock,
+    title,
+    cat
+  };
+
+  if (existingIdx !== -1) {
+    data.events[dayKey][existingIdx] = mapped;
+  } else {
+    data.events[dayKey].push(mapped);
+  }
+}
+
+async function pullGcalEventsPage(isIncremental, syncToken, pageToken) {
+  const params = new URLSearchParams();
+  params.set('maxResults', '250');
+  params.set('singleEvents', 'true');
+  params.set('showDeleted', 'true');
+  if (isIncremental && syncToken) {
+    params.set('syncToken', syncToken);
+  } else {
+    const minDate = new Date();
+    minDate.setDate(minDate.getDate() - 14);
+    params.set('timeMin', minDate.toISOString());
+    params.set('orderBy', 'startTime');
+  }
+  if (pageToken) params.set('pageToken', pageToken);
+  return gcalFetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?${params.toString()}`);
+}
+
+async function syncGoogleCalendar() {
+  const g = ensureGcalState();
+  try {
+    if (!gcalAccessToken || Date.now() >= gcalTokenExpiresAt - 15000) {
+      const tok = await requestGcalToken(true);
+      if (!tok) return;
+    }
+
+    const selectedDay = (document.getElementById('scheduleDate') && document.getElementById('scheduleDate').value) || today();
+    const pushedCount = await pushSelectedDayEvents(selectedDay);
+
+    let incremental = !!g.syncToken;
+    let activeSyncToken = g.syncToken;
+    let pageToken = null;
+    let nextSyncToken = null;
+    let pulledCount = 0;
+
+    while (true) {
+      let res = await pullGcalEventsPage(incremental, activeSyncToken, pageToken);
+      if (res.status === 410 && incremental) {
+        g.syncToken = null;
+        activeSyncToken = null;
+        incremental = false;
+        pageToken = null;
+        res = await pullGcalEventsPage(false, null, null);
+      }
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Calendar API ${res.status}: ${errText.slice(0, 120)}`);
+      }
+      const payload = await res.json();
+      const items = payload.items || [];
+      for (const item of items) {
+        if (!(item.extendedProperties && item.extendedProperties.private && item.extendedProperties.private.northstarId)) {
+          applyImportedGcalEvent(item, g.tz);
+          pulledCount++;
+        }
+      }
+      if (payload.nextPageToken) {
+        pageToken = payload.nextPageToken;
+      } else {
+        nextSyncToken = payload.nextSyncToken || activeSyncToken;
+        break;
+      }
+    }
+
+    g.syncToken = nextSyncToken;
+    g.lastSync = new Date().toISOString();
+    save();
+    toast(`Synced · Pushed ${pushedCount}, pulled ${pulledCount}`);
+  } catch (err) {
+    toast('Sync issue: ' + err.message);
+  }
+}
+
+</script>
+</body>
+</html>
